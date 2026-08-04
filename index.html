@@ -684,30 +684,40 @@ async function renderMain(){
   const data = await loadData();
   const txs = data.transactions || [];
 
-  // Balance = confirmed debts minus confirmed payments
-  let balance = 0;
+  // Balance yönü: people[0]'a göre pozitif/negatif işaretli tek bir sayı olarak hesaplanır.
+  // proposedBy === people[0].name ise "Borç Verildi" -> people[1] people[0]'a borçlanır (+)
+  // proposedBy === people[1].name ise "Borç Verildi" -> people[0] people[1]'a borçlanır (-)
+  // "Ödeme Yapıldı" bunun tersini yapar (borcu azaltır)
+  const p0 = people[0] ? people[0].name : null;
+  const p1 = people[1] ? people[1].name : null;
+  let balance = 0; // pozitifse: p1, p0'a borçlu | negatifse: p0, p1'e borçlu
   txs.forEach(t => {
-    if(t.status === 'confirmed'){
-      balance += (t.type === 'debt' ? t.amount : -t.amount);
-    }
+    if(t.status !== 'confirmed') return;
+    const sign = t.proposedBy === p0 ? 1 : -1;
+    balance += sign * t.amount;
   });
 
   const balEl = document.getElementById('balanceAmount');
   const whoEl = document.getElementById('balanceWho');
   const otherPerson = people.find(p => p.name !== currentUser);
 
-  if(Math.abs(balance) < 0.005){
+  // Bu bakiyeyi "kim kime borçlu" cümlesine çevir
+  let debtor = null, creditor = null, absBalance = Math.abs(balance);
+  if(balance > 0.005){ debtor = p1; creditor = p0; }
+  else if(balance < -0.005){ debtor = p0; creditor = p1; }
+
+  if(!debtor){
     balEl.textContent = '0 ₺';
     balEl.className = 'amount zero';
     whoEl.textContent = 'Hesap kapalı, kimsenin kimseye borcu yok';
-  } else if(balance > 0){
-    balEl.textContent = fmtMoney(balance);
-    balEl.className = 'amount owe';
-    whoEl.textContent = (otherPerson ? otherPerson.name : 'Karşı taraf') + ' → borçlu, ' + currentUser + "'a ödeyecek";
-  } else {
-    balEl.textContent = fmtMoney(Math.abs(balance));
+  } else if(debtor === currentUser){
+    balEl.textContent = fmtMoney(absBalance);
     balEl.className = 'amount owed';
-    whoEl.textContent = currentUser + ' → borçlu, ' + (otherPerson ? otherPerson.name : 'karşı tarafa') + ' ödeyecek';
+    whoEl.textContent = currentUser + ' → borçlu, ' + creditor + "'a ödeyecek";
+  } else {
+    balEl.textContent = fmtMoney(absBalance);
+    balEl.className = 'amount owe';
+    whoEl.textContent = debtor + ' → borçlu, ' + currentUser + "'a ödeyecek";
   }
 
   // Pending items needing MY confirmation (not proposed by me, still pending)
