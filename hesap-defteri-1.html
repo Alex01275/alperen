@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hesap Defteri</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap');
+
+  :root{
+    --paper:#F3EFE6;
+    --paper-line:#DDD5C4;
+    --ink:#1E2A25;
+    --ink-soft:#5A6560;
+    --ledger-green:#2F4A3E;
+    --debt-red:#8C3D2E;
+    --credit-blue:#2E5266;
+    --gold:#A9822F;
+    --card:#FBFAF6;
+    --shadow: 0 1px 2px rgba(30,42,37,0.06), 0 6px 16px rgba(30,42,37,0.06);
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+
+  body{
+    background: var(--paper);
+    background-image:
+      repeating-linear-gradient(180deg, transparent, transparent 35px, var(--paper-line) 35px, var(--paper-line) 36px);
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+    min-height:100vh;
+    padding: 24px 16px 60px;
+  }
+
+  .wrap{ max-width: 560px; margin: 0 auto; }
+
+  /* Header */
+  .masthead{
+    text-align:center;
+    padding: 18px 0 22px;
+    border-bottom: 2px solid var(--ink);
+    margin-bottom: 24px;
+    position:relative;
+  }
+  .masthead .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:2.5px;
+    text-transform:uppercase;
+    color: var(--ink-soft);
+    margin-bottom:6px;
+  }
+  .masthead h1{
+    font-family:'Source Serif 4', serif;
+    font-weight:700;
+    font-size:30px;
+    letter-spacing:-0.3px;
+  }
+  .masthead .sub{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color: var(--ink-soft);
+    margin-top:6px;
+  }
+
+  /* Screens */
+  .screen{ display:none; animation: fade .35s ease; }
+  .screen.active{ display:block; }
+  @keyframes fade{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);} }
+
+  /* Cards */
+  .card{
+    background: var(--card);
+    border: 1px solid var(--paper-line);
+    border-radius: 3px;
+    box-shadow: var(--shadow);
+    padding: 22px;
+    margin-bottom: 16px;
+  }
+
+  label{
+    display:block;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    color: var(--ink-soft);
+    margin-bottom:7px;
+  }
+  input, select{
+    width:100%;
+    padding: 12px 13px;
+    border:1px solid var(--paper-line);
+    border-radius:3px;
+    background: var(--paper);
+    font-family:'Inter', sans-serif;
+    font-size:15px;
+    color:var(--ink);
+    margin-bottom:16px;
+  }
+  input:focus, select:focus{
+    outline:none;
+    border-color: var(--ledger-green);
+    background: #fff;
+  }
+  input::placeholder{ color:#A7A08E; }
+
+  .btn{
+    width:100%;
+    padding:14px;
+    border:none;
+    border-radius:3px;
+    font-family:'Inter', sans-serif;
+    font-weight:600;
+    font-size:14px;
+    letter-spacing:0.2px;
+    cursor:pointer;
+    transition: transform .08s ease, opacity .15s ease;
+  }
+  .btn:active{ transform: scale(0.98); }
+  .btn-primary{ background: var(--ledger-green); color:#fff; }
+  .btn-primary:hover{ opacity:0.92; }
+  .btn-outline{
+    background:transparent;
+    border:1px solid var(--ink);
+    color:var(--ink);
+  }
+  .btn-danger{ background: var(--debt-red); color:#fff; }
+  .btn-ghost{
+    background:transparent;
+    color: var(--ink-soft);
+    font-size:12px;
+    text-decoration:underline;
+    padding:8px;
+  }
+  .row2{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+
+  /* Login screen */
+  .name-pick{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:18px; }
+  .name-pick button{
+    padding:16px 10px;
+    border:1.5px solid var(--paper-line);
+    background: var(--paper);
+    border-radius:3px;
+    font-family:'Source Serif 4', serif;
+    font-size:17px;
+    cursor:pointer;
+    color:var(--ink);
+  }
+  .name-pick button.selected{
+    border-color: var(--ledger-green);
+    background: #E9F0EA;
+    color: var(--ledger-green);
+    font-weight:600;
+  }
+  .name-pick button.other{ font-family:'Inter'; font-size:13px; color:var(--ink-soft); }
+
+  /* Balance hero */
+  .balance-hero{
+    text-align:center;
+    padding: 30px 20px 26px;
+  }
+  .balance-hero .label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color: var(--ink-soft);
+    margin-bottom:10px;
+  }
+  .balance-hero .amount{
+    font-family:'Source Serif 4', serif;
+    font-weight:700;
+    font-size:44px;
+    letter-spacing:-1px;
+    line-height:1;
+  }
+  .balance-hero .amount.zero{ color: var(--ink-soft); }
+  .balance-hero .amount.owe{ color: var(--debt-red); }
+  .balance-hero .amount.owed{ color: var(--credit-blue); }
+  .balance-hero .who{
+    font-family:'Inter', sans-serif;
+    font-size:13px;
+    color: var(--ink-soft);
+    margin-top:8px;
+  }
+
+  .userbar{
+    display:flex; justify-content:space-between; align-items:center;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color: var(--ink-soft);
+    margin-bottom:16px;
+    padding-bottom:12px;
+    border-bottom:1px dashed var(--paper-line);
+  }
+  .userbar .you{ color:var(--ink); font-weight:600; }
+  .userbar button{
+    background:none; border:none; color:var(--ink-soft);
+    text-decoration:underline; cursor:pointer; font-family:inherit; font-size:11px;
+  }
+
+  /* Section titles */
+  .section-title{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    color: var(--ink-soft);
+    margin: 22px 0 10px 4px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .section-title .count{
+    background: var(--gold);
+    color:#fff;
+    border-radius:20px;
+    padding:1px 8px;
+    font-size:10px;
+  }
+
+  /* Pending item */
+  .pending-toggle{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    width:100%;
+    padding:12px;
+    background: #FBF3E1;
+    border: 1.5px dashed var(--gold);
+    border-radius:3px;
+    color: var(--gold);
+    font-weight:600;
+    font-size:13px;
+    cursor:pointer;
+    margin-bottom:12px;
+    font-family:'Inter', sans-serif;
+  }
+  .pending-toggle:active{ transform: scale(0.99); }
+
+  .pending-item{
+    border-left: 3px solid var(--gold);
+  }
+  .pending-item.waiting{
+    border-left: 3px solid var(--credit-blue);
+    opacity: 0.92;
+  }
+  .pending-item.waiting .ptype{ color: var(--credit-blue); }
+  .pending-item .ptype{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    color: var(--gold);
+    margin-bottom:6px;
+  }
+  .pending-item .pamount{
+    font-family:'Source Serif 4', serif;
+    font-size:22px;
+    font-weight:700;
+    margin-bottom:4px;
+  }
+  .pending-item .pnote{ font-size:13px; color:var(--ink-soft); margin-bottom:4px;}
+  .pending-item .pmeta{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    color:var(--ink-soft);
+    margin-bottom:14px;
+  }
+  .pending-actions{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .pending-actions button{ padding:11px; font-size:13px; }
+  .waiting-note{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color: var(--gold);
+    background: #FBF3E1;
+    border:1px dashed var(--gold);
+    border-radius:3px;
+    padding:10px 12px;
+    margin-top:10px;
+  }
+
+  /* Ledger / history entries */
+  .entry{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    padding: 13px 4px;
+    border-bottom:1px solid var(--paper-line);
+    font-size:14px;
+  }
+  .entry:last-child{ border-bottom:none; }
+  .entry-left{ flex:1; padding-right:10px; }
+  .entry-note{ color:var(--ink); margin-bottom:3px; }
+  .entry-meta{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    color: var(--ink-soft);
+  }
+  .entry-amount{
+    font-family:'Source Serif 4', serif;
+    font-weight:600;
+    font-size:16px;
+    white-space:nowrap;
+  }
+  .entry-amount.debt{ color: var(--debt-red); }
+  .entry-amount.payment{ color: var(--credit-blue); }
+  .entry-status{
+    display:inline-block;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:9.5px;
+    letter-spacing:0.5px;
+    text-transform:uppercase;
+    padding:1px 6px;
+    border-radius:20px;
+    margin-top:4px;
+  }
+  .entry-status.rejected{ background:#F5E1DC; color:var(--debt-red); }
+
+  .empty-note{
+    text-align:center;
+    color: var(--ink-soft);
+    font-size:13px;
+    padding: 24px 10px;
+    font-style:italic;
+    font-family:'Source Serif 4', serif;
+  }
+
+  .fab-new{
+    display:block;
+    text-align:center;
+    padding:15px;
+    background: var(--ink);
+    color:#fff;
+    border-radius:3px;
+    font-weight:600;
+    font-size:14px;
+    border:none;
+    width:100%;
+    cursor:pointer;
+    margin-top: 6px;
+  }
+
+  .modal-overlay{
+    position:fixed; inset:0;
+    background: rgba(30,42,37,0.45);
+    display:none;
+    align-items:flex-end;
+    justify-content:center;
+    z-index:100;
+  }
+  .modal-overlay.active{ display:flex; }
+  .modal{
+    background: var(--card);
+    width:100%; max-width:560px;
+    border-radius: 12px 12px 0 0;
+    padding: 22px 20px 26px;
+    animation: slideup .25s ease;
+  }
+  @keyframes slideup{ from{transform:translateY(100%);} to{transform:translateY(0);} }
+  .modal h3{
+    font-family:'Source Serif 4', serif;
+    font-size:20px;
+    margin-bottom:16px;
+  }
+  .type-toggle{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
+  .type-toggle button{
+    padding:13px;
+    border:1.5px solid var(--paper-line);
+    background: var(--paper);
+    border-radius:3px;
+    font-weight:600;
+    font-size:13px;
+    cursor:pointer;
+    color: var(--ink-soft);
+  }
+  .type-toggle button.active.debt{ border-color:var(--debt-red); background:#F5E1DC; color:var(--debt-red); }
+  .type-toggle button.active.payment{ border-color:var(--credit-blue); background:#E1EBF0; color:var(--credit-blue); }
+
+  .err{
+    color: var(--debt-red);
+    font-size:12.5px;
+    font-family:'IBM Plex Mono', monospace;
+    margin: -8px 0 14px;
+    display:none;
+  }
+  .err.show{ display:block; }
+
+  .lock-icon{ text-align:center; font-size:28px; margin-bottom:10px; }
+
+  footer.foot{
+    text-align:center;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    color: var(--ink-soft);
+    margin-top: 30px;
+    letter-spacing:0.5px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="masthead">
+    <div class="eyebrow">Ortak Hesap Defteri</div>
+    <h1>Mutabakat</h1>
+    <div class="sub" id="dateToday">—</div>
+  </div>
+
+  <!-- LOGIN SCREEN -->
+  <div class="screen active" id="screen-login">
+    <div class="card">
+      <div class="lock-icon">🔒</div>
+      <label>Kimsin?</label>
+      <div class="name-pick" id="namePick"></div>
+
+      <div id="pinBlock" style="display:none;">
+        <label id="pinLabel">4 Haneli PIN</label>
+        <input type="password" id="pinInput" inputmode="numeric" maxlength="4" placeholder="••••">
+        <div class="err" id="loginErr">Hatalı PIN.</div>
+        <button class="btn btn-primary" onclick="attemptLogin()">Giriş Yap</button>
+      </div>
+    </div>
+    <div class="empty-note" id="setupNote" style="display:none;">İlk kurulum: isimlerinizi ve PIN'lerinizi belirleyin.</div>
+  </div>
+
+  <!-- SETUP SCREEN (first run only) -->
+  <div class="screen" id="screen-setup">
+    <div class="card">
+      <div style="font-family:'Source Serif 4', serif; font-size:18px; font-weight:600; margin-bottom:4px;">İlk Kurulum</div>
+      <div style="font-size:13px; color:var(--ink-soft); margin-bottom:18px;">İki taraf için isim ve 4 haneli PIN belirleyin. Bu bilgiler cihaza değil, ortak kayda kaydedilir.</div>
+
+      <label>1. Kişinin Adı</label>
+      <input type="text" id="setupName1" placeholder="Örn. Alperen">
+      <label>1. Kişinin PIN'i</label>
+      <input type="password" id="setupPin1" inputmode="numeric" maxlength="4" placeholder="••••">
+
+      <label>2. Kişinin Adı</label>
+      <input type="text" id="setupName2" placeholder="Örn. Diğer taraf">
+      <label>2. Kişinin PIN'i</label>
+      <input type="password" id="setupPin2" inputmode="numeric" maxlength="4" placeholder="••••">
+
+      <div class="err" id="setupErr">Tüm alanları doldurun, PIN'ler 4 haneli olmalı.</div>
+      <button class="btn btn-primary" onclick="completeSetup()">Defteri Oluştur</button>
+    </div>
+  </div>
+
+  <!-- MAIN SCREEN -->
+  <div class="screen" id="screen-main">
+    <div class="userbar">
+      <div>Giriş yapan: <span class="you" id="whoAmI">—</span></div>
+      <div style="display:flex; align-items:center; gap:14px;">
+        <button onclick="openProfile()" title="Profil" style="text-decoration:none; font-size:16px; line-height:1;">👤</button>
+        <button onclick="logout()">Çıkış yap</button>
+      </div>
+    </div>
+
+    <div class="card balance-hero">
+      <div class="label">Güncel Bakiye</div>
+      <div class="amount" id="balanceAmount">0 ₺</div>
+      <div class="who" id="balanceWho">Hesap kapalı</div>
+    </div>
+
+    <button class="pending-toggle" id="pendingToggle" onclick="togglePendingBox()" style="display:none;">
+      <span id="pendingToggleText">Bekleyen işlem var</span>
+      <span class="count" id="pendingCount">0</span>
+    </button>
+
+    <button class="fab-new" onclick="openModal()">+ Yeni İşlem Öner</button>
+
+    <div id="pendingSection" style="display:none;">
+      <div class="section-title">Onayınızı Bekleyen <span class="count" id="pendingCountIn">0</span></div>
+      <div id="pendingList"></div>
+    </div>
+
+    <div id="waitingSection" style="display:none;">
+      <div class="section-title">Karşı Taraf Onayı Bekleniyor <span class="count" id="waitingCount">0</span></div>
+      <div id="waitingList"></div>
+    </div>
+
+    <div class="section-title">İşlem Geçmişi</div>
+    <div class="card" id="historyCard" style="padding:8px 18px;">
+      <div id="historyList"><div class="empty-note">Henüz işlem yok.</div></div>
+    </div>
+  </div>
+
+  <footer class="foot">TÜM İŞLEMLER İKİ TARAFIN ONAYIYLA KESİNLEŞİR · KAYITLAR SİLİNEMEZ</footer>
+</div>
+
+<!-- NEW TRANSACTION MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3>Yeni İşlem Öner</h3>
+    <div class="type-toggle">
+      <button id="typeDebt" class="active debt" onclick="setType('debt')">Borç Verildi</button>
+      <button id="typePayment" onclick="setType('payment')">Ödeme Yapıldı</button>
+    </div>
+    <label>Tutar (₺)</label>
+    <input type="number" id="txAmount" placeholder="0" inputmode="decimal">
+    <label>Not (opsiyonel)</label>
+    <input type="text" id="txNote" placeholder="Örn. Evrak hazırlığı karşılığı">
+    <div class="err" id="txErr">Geçerli bir tutar girin.</div>
+    <button class="btn btn-primary" id="submitTxBtn" onclick="submitTx()">Öner ve Onayla</button>
+    <button class="btn-ghost" style="width:100%; text-align:center; margin-top:8px;" onclick="closeModal()">Vazgeç</button>
+  </div>
+</div>
+
+<!-- PROFILE MODAL -->
+<div class="modal-overlay" id="profileOverlay">
+  <div class="modal">
+    <h3>Profil</h3>
+    <label>İsim</label>
+    <input type="text" id="profileName" disabled style="opacity:0.6;">
+
+    <label>Mevcut PIN</label>
+    <input type="password" id="profileCurrentPin" inputmode="numeric" maxlength="4" placeholder="••••">
+
+    <label>Yeni PIN (değiştirmek istemiyorsan boş bırak)</label>
+    <input type="password" id="profileNewPin" inputmode="numeric" maxlength="4" placeholder="••••">
+
+    <div class="err" id="profileErr">Mevcut PIN hatalı.</div>
+    <div class="err" id="profileOk" style="color:var(--ledger-green); display:none;">PIN güncellendi.</div>
+
+    <button class="btn btn-primary" onclick="changePin()">Kaydet</button>
+    <button class="btn-ghost" style="width:100%; text-align:center; margin-top:8px;" onclick="closeProfile()">Kapat</button>
+  </div>
+</div>
+
+<script>
+let people = [];
+let currentUser = null;
+let selectedName = null;
+let currentType = 'debt';
+
+const SUPABASE_URL = 'https://vefdrazrfadajyvccwen.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_0tN87z_zDf2cBBBFYxoCvA_NUiY1Afc';
+const REST_URL = SUPABASE_URL + '/rest/v1/ledger?id=eq.main';
+
+function fmtMoney(n){
+  return n.toLocaleString('tr-TR', {minimumFractionDigits:0, maximumFractionDigits:2}) + ' ₺';
+}
+function fmtDateTime(iso){
+  const d = new Date(iso);
+  return d.toLocaleDateString('tr-TR', {day:'2-digit', month:'short', year:'numeric'}) + ' · ' +
+         d.toLocaleTimeString('tr-TR', {hour:'2-digit', minute:'2-digit'});
+}
+
+document.getElementById('dateToday').textContent = new Date().toLocaleDateString('tr-TR', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+
+async function loadData(){
+  try{
+    const res = await fetch(REST_URL, {
+      headers: {
+        'apikey': SUPABASE_KEY,
+        'Authorization': 'Bearer ' + SUPABASE_KEY
+      },
+      cache: 'no-store'
+    });
+    if(!res.ok) return null;
+    const rows = await res.json();
+    if(!rows || !rows.length) return null;
+    return rows[0].data;
+  }catch(e){
+    console.error('loadData error:', e);
+    return null;
+  }
+}
+async function saveData(data, retries){
+  if(retries === undefined) retries = 2;
+  for(let attempt = 0; attempt <= retries; attempt++){
+    try{
+      const res = await fetch(REST_URL, {
+        method: 'PATCH',
+        headers: {
+          'apikey': SUPABASE_KEY,
+          'Authorization': 'Bearer ' + SUPABASE_KEY,
+          'Content-Type': 'application/json',
+          'Prefer': 'return=minimal'
+        },
+        body: JSON.stringify({ data: data, updated_at: new Date().toISOString() })
+      });
+      if(res.ok) return true;
+    }catch(e){
+      console.error('saveData attempt ' + attempt + ' failed:', e);
+    }
+    if(attempt < retries){
+      await new Promise(r => setTimeout(r, 400 * (attempt + 1)));
+    }
+  }
+  return false;
+}
+
+async function init(){
+  const data = await loadData();
+  if(!data || !data.people || data.people.length < 2){
+    document.getElementById('screen-login').classList.remove('active');
+    document.getElementById('screen-setup').classList.add('active');
+    return;
+  }
+  people = data.people;
+  renderNamePicker();
+}
+
+function renderNamePicker(){
+  const wrap = document.getElementById('namePick');
+  wrap.innerHTML = '';
+  people.forEach(p => {
+    const btn = document.createElement('button');
+    btn.textContent = p.name;
+    btn.onclick = () => selectName(p.name);
+    wrap.appendChild(btn);
+  });
+}
+
+function selectName(name){
+  selectedName = name;
+  [...document.getElementById('namePick').children].forEach(b => {
+    b.classList.toggle('selected', b.textContent === name);
+  });
+  document.getElementById('pinBlock').style.display = 'block';
+  document.getElementById('pinLabel').textContent = name + ' — 4 Haneli PIN';
+  document.getElementById('pinInput').value = '';
+  document.getElementById('pinInput').focus();
+}
+
+async function attemptLogin(){
+  const pin = document.getElementById('pinInput').value.trim();
+  const person = people.find(p => p.name === selectedName);
+  const errEl = document.getElementById('loginErr');
+  if(!person || person.pin !== pin){
+    errEl.classList.add('show');
+    return;
+  }
+  errEl.classList.remove('show');
+  currentUser = selectedName;
+  document.getElementById('screen-login').classList.remove('active');
+  document.getElementById('screen-main').classList.add('active');
+  document.getElementById('whoAmI').textContent = currentUser;
+  await renderMain();
+}
+
+function logout(){
+  currentUser = null;
+  selectedName = null;
+  document.getElementById('pinBlock').style.display = 'none';
+  document.getElementById('pinInput').value = '';
+  document.getElementById('screen-main').classList.remove('active');
+  document.getElementById('screen-login').classList.add('active');
+  renderNamePicker();
+}
+
+async function completeSetup(){
+  const n1 = document.getElementById('setupName1').value.trim();
+  const p1 = document.getElementById('setupPin1').value.trim();
+  const n2 = document.getElementById('setupName2').value.trim();
+  const p2 = document.getElementById('setupPin2').value.trim();
+  const errEl = document.getElementById('setupErr');
+  if(!n1 || !n2 || p1.length !== 4 || p2.length !== 4 || !/^\d{4}$/.test(p1) || !/^\d{4}$/.test(p2)){
+    errEl.classList.add('show');
+    return;
+  }
+  errEl.classList.remove('show');
+  const data = {
+    people: [
+      {name:n1, pin:p1},
+      {name:n2, pin:p2}
+    ],
+    transactions: []
+  };
+  const ok = await saveData(data);
+  if(!ok){
+    errEl.textContent = 'Kaydedilemedi, internet bağlantınızı kontrol edip tekrar deneyin.';
+    errEl.classList.add('show');
+    return;
+  }
+  people = data.people;
+  document.getElementById('screen-setup').classList.remove('active');
+  document.getElementById('screen-login').classList.add('active');
+  renderNamePicker();
+}
+
+// ---- Main screen rendering ----
+async function renderMain(){
+  const data = await loadData();
+  const txs = data.transactions || [];
+
+  // Balance = confirmed debts minus confirmed payments
+  let balance = 0;
+  txs.forEach(t => {
+    if(t.status === 'confirmed'){
+      balance += (t.type === 'debt' ? t.amount : -t.amount);
+    }
+  });
+
+  const balEl = document.getElementById('balanceAmount');
+  const whoEl = document.getElementById('balanceWho');
+  const otherPerson = people.find(p => p.name !== currentUser);
+
+  if(Math.abs(balance) < 0.005){
+    balEl.textContent = '0 ₺';
+    balEl.className = 'amount zero';
+    whoEl.textContent = 'Hesap kapalı, kimsenin kimseye borcu yok';
+  } else if(balance > 0){
+    balEl.textContent = fmtMoney(balance);
+    balEl.className = 'amount owe';
+    whoEl.textContent = (otherPerson ? otherPerson.name : 'Karşı taraf') + ' → borçlu, ' + currentUser + "'a ödeyecek";
+  } else {
+    balEl.textContent = fmtMoney(Math.abs(balance));
+    balEl.className = 'amount owed';
+    whoEl.textContent = currentUser + ' → borçlu, ' + (otherPerson ? otherPerson.name : 'karşı tarafa') + ' ödeyecek';
+  }
+
+  // Pending items needing MY confirmation (not proposed by me, still pending)
+  const pending = txs.filter(t => t.status === 'pending' && t.proposedBy !== currentUser);
+  const pendingList = document.getElementById('pendingList');
+
+  // Items I proposed that are still waiting on the other person
+  const myWaiting = txs.filter(t => t.status === 'pending' && t.proposedBy === currentUser);
+  const waitingList = document.getElementById('waitingList');
+
+  // Toggle box above the "new transaction" button — always visible if there's anything pending
+  const totalPending = pending.length + myWaiting.length;
+  const toggleBtn = document.getElementById('pendingToggle');
+  const toggleText = document.getElementById('pendingToggleText');
+  const toggleCount = document.getElementById('pendingCount');
+
+  if(totalPending > 0){
+    toggleBtn.style.display = 'flex';
+    toggleCount.textContent = totalPending;
+    if(pending.length > 0){
+      toggleText.textContent = pending.length + ' işlem onayınızı bekliyor';
+    } else {
+      toggleText.textContent = 'Karşı taraf onayı bekleniyor';
+    }
+  } else {
+    toggleBtn.style.display = 'none';
+    document.getElementById('pendingSection').style.display = 'none';
+    document.getElementById('waitingSection').style.display = 'none';
+  }
+
+  document.getElementById('pendingCountIn').textContent = pending.length;
+  if(pending.length > 0){
+    pendingList.innerHTML = '';
+    pending.slice().reverse().forEach(t => {
+      const div = document.createElement('div');
+      div.className = 'card pending-item';
+      div.innerHTML = `
+        <div class="ptype">${t.type === 'debt' ? 'Borç Verildi (öneri)' : 'Ödeme Yapıldı (öneri)'}</div>
+        <div class="pamount">${fmtMoney(t.amount)}</div>
+        <div class="pnote">${t.note ? t.note : '(not eklenmemiş)'}</div>
+        <div class="pmeta">${t.proposedBy} önerdi · ${fmtDateTime(t.createdAt)}</div>
+        <div class="pending-actions">
+          <button class="btn btn-primary" onclick="confirmTx('${t.id}')">Onaylıyorum</button>
+          <button class="btn btn-danger" onclick="rejectTx('${t.id}')">Reddet</button>
+        </div>
+      `;
+      pendingList.appendChild(div);
+    });
+  }
+
+  document.getElementById('waitingCount').textContent = myWaiting.length;
+  if(myWaiting.length > 0){
+    waitingList.innerHTML = '';
+    myWaiting.slice().reverse().forEach(t => {
+      const div = document.createElement('div');
+      div.className = 'card pending-item waiting';
+      div.innerHTML = `
+        <div class="ptype">${t.type === 'debt' ? 'Borç Verildi (öneriniz)' : 'Ödeme Yapıldı (öneriniz)'}</div>
+        <div class="pamount">${fmtMoney(t.amount)}</div>
+        <div class="pnote">${t.note ? t.note : '(not eklenmemiş)'}</div>
+        <div class="pmeta">${fmtDateTime(t.createdAt)} · karşı taraftan onay bekleniyor</div>
+      `;
+      waitingList.appendChild(div);
+    });
+  }
+
+  const historyList = document.getElementById('historyList');
+
+  const allDisplay = txs.slice().reverse();
+  if(allDisplay.length === 0){
+    historyList.innerHTML = '<div class="empty-note">Henüz işlem yok. İlk işlemi önererek başlayın.</div>';
+  } else {
+    historyList.innerHTML = '';
+    allDisplay.forEach(t => {
+      const div = document.createElement('div');
+      div.className = 'entry';
+      let statusHtml = '';
+      if(t.status === 'pending'){
+        statusHtml = `<div class="waiting-note" style="margin-top:6px; padding:6px 10px; font-size:10px;">${t.proposedBy === currentUser ? (otherPerson.name + ' onayı bekleniyor') : 'onayınız bekleniyor'}</div>`;
+      } else if(t.status === 'rejected'){
+        statusHtml = `<span class="entry-status rejected">Reddedildi — ${t.resolvedBy}</span>`;
+      }
+      div.innerHTML = `
+        <div class="entry-left">
+          <div class="entry-note">${t.note ? t.note : (t.type === 'debt' ? 'Borç verildi' : 'Ödeme yapıldı')}</div>
+          <div class="entry-meta">${t.proposedBy} · ${fmtDateTime(t.createdAt)}${t.status === 'confirmed' ? ' · onaylayan: ' + t.resolvedBy : ''}</div>
+          ${statusHtml}
+        </div>
+        <div class="entry-amount ${t.type === 'debt' ? 'debt' : 'payment'}">${t.type === 'debt' ? '+' : '−'}${fmtMoney(t.amount)}</div>
+      `;
+      historyList.appendChild(div);
+    });
+  }
+}
+
+async function confirmTx(id){
+  const data = await loadData();
+  const tx = data.transactions.find(t => t.id === id);
+  if(!tx) return;
+  tx.status = 'confirmed';
+  tx.resolvedBy = currentUser;
+  tx.resolvedAt = new Date().toISOString();
+  await saveData(data);
+  await renderMain();
+}
+
+async function rejectTx(id){
+  const data = await loadData();
+  const tx = data.transactions.find(t => t.id === id);
+  if(!tx) return;
+  tx.status = 'rejected';
+  tx.resolvedBy = currentUser;
+  tx.resolvedAt = new Date().toISOString();
+  await saveData(data);
+  await renderMain();
+}
+
+// ---- New transaction modal ----
+function openModal(){
+  document.getElementById('modalOverlay').classList.add('active');
+  document.getElementById('txAmount').value = '';
+  document.getElementById('txNote').value = '';
+  document.getElementById('txErr').classList.remove('show');
+  setType('debt');
+}
+function closeModal(){
+  document.getElementById('modalOverlay').classList.remove('active');
+}
+function setType(t){
+  currentType = t;
+  document.getElementById('typeDebt').classList.toggle('active', t === 'debt');
+  document.getElementById('typePayment').classList.toggle('active', t === 'payment');
+}
+async function submitTx(){
+  const amountRaw = document.getElementById('txAmount').value;
+  const amount = parseFloat(amountRaw);
+  const note = document.getElementById('txNote').value.trim();
+  const errEl = document.getElementById('txErr');
+  if(!amount || amount <= 0){
+    errEl.classList.add('show');
+    return;
+  }
+  errEl.classList.remove('show');
+
+  const btn = document.getElementById('submitTxBtn');
+  const originalLabel = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Kaydediliyor...';
+
+  try{
+    const data = await loadData();
+    if(!data.transactions) data.transactions = [];
+    const tx = {
+      id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2,8),
+      type: currentType,
+      amount: amount,
+      note: note,
+      proposedBy: currentUser,
+      createdAt: new Date().toISOString(),
+      status: 'pending',
+      resolvedBy: null,
+      resolvedAt: null
+    };
+    data.transactions.push(tx);
+    const result = await saveData(data);
+    if(!result){
+      throw new Error('save-failed');
+    }
+    closeModal();
+    await renderMain();
+  }catch(e){
+    errEl.textContent = 'Kaydedilemedi, bağlantıyı kontrol edip tekrar deneyin.';
+    errEl.classList.add('show');
+  }finally{
+    btn.disabled = false;
+    btn.textContent = originalLabel;
+  }
+}
+
+function togglePendingBox(){
+  const pendingSection = document.getElementById('pendingSection');
+  const waitingSection = document.getElementById('waitingSection');
+  const isOpen = pendingSection.style.display === 'block' || waitingSection.style.display === 'block';
+  if(isOpen){
+    pendingSection.style.display = 'none';
+    waitingSection.style.display = 'none';
+  } else {
+    const hasIncoming = document.getElementById('pendingList').children.length > 0;
+    const hasWaiting = document.getElementById('waitingList').children.length > 0;
+    pendingSection.style.display = hasIncoming ? 'block' : 'none';
+    waitingSection.style.display = hasWaiting ? 'block' : 'none';
+  }
+}
+
+// ---- Profile / change PIN ----
+function openProfile(){
+  document.getElementById('profileName').value = currentUser;
+  document.getElementById('profileCurrentPin').value = '';
+  document.getElementById('profileNewPin').value = '';
+  document.getElementById('profileErr').classList.remove('show');
+  document.getElementById('profileOk').style.display = 'none';
+  document.getElementById('profileOverlay').classList.add('active');
+}
+function closeProfile(){
+  document.getElementById('profileOverlay').classList.remove('active');
+}
+async function changePin(){
+  const currentPin = document.getElementById('profileCurrentPin').value.trim();
+  const newPin = document.getElementById('profileNewPin').value.trim();
+  const errEl = document.getElementById('profileErr');
+  const okEl = document.getElementById('profileOk');
+  errEl.classList.remove('show');
+  okEl.style.display = 'none';
+
+  const data = await loadData();
+  const person = data.people.find(p => p.name === currentUser);
+  if(!person || person.pin !== currentPin){
+    errEl.textContent = 'Mevcut PIN hatalı.';
+    errEl.classList.add('show');
+    return;
+  }
+  if(!newPin){
+    errEl.textContent = 'Yeni PIN girin, ya da vazgeçmek için Kapat\'a basın.';
+    errEl.classList.add('show');
+    return;
+  }
+  if(!/^\d{4}$/.test(newPin)){
+    errEl.textContent = 'Yeni PIN 4 haneli rakam olmalı.';
+    errEl.classList.add('show');
+    return;
+  }
+  person.pin = newPin;
+  const ok = await saveData(data);
+  if(ok){
+    people = data.people;
+    okEl.style.display = 'block';
+    document.getElementById('profileCurrentPin').value = '';
+    document.getElementById('profileNewPin').value = '';
+  } else {
+    errEl.textContent = 'Kaydedilemedi, tekrar deneyin.';
+    errEl.classList.add('show');
+  }
+}
+
+init();
+</script>
+</body>
+</html>
